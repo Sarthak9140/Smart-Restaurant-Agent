@@ -1,0 +1,988 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>La Maison — AI Dining Concierge</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      :root {
+        --bg: #0d0b09;
+        --surface: #151210;
+        --card: #1c1814;
+        --border: #2e2820;
+        --gold: #c9a84c;
+        --gold-lt: #e8c97a;
+        --gold-dim: #7a6230;
+        --cream: #f5ede0;
+        --muted: #7a6e62;
+        --accent: #8b2e2e;
+        --text: #e8ddd0;
+        --radius: 14px;
+      }
+
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+      }
+
+      body {
+        font-family: "DM Sans", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        display: flex;
+        height: 100vh;
+      }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+        background-size: 200px 200px;
+        opacity: 0.5;
+      }
+
+      .sidebar {
+        width: 280px;
+        flex-shrink: 0;
+        background: var(--surface);
+        border-right: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        position: relative;
+        z-index: 1;
+      }
+
+      .brand {
+        padding: 32px 28px 20px;
+        border-bottom: 1px solid var(--border);
+      }
+      .brand-label {
+        font-size: 10px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--gold-dim);
+        font-family: "DM Sans", sans-serif;
+        font-weight: 500;
+        margin-bottom: 6px;
+      }
+      .brand-name {
+        font-family: "Cormorant Garamond", serif;
+        font-size: 30px;
+        font-weight: 300;
+        letter-spacing: 0.04em;
+        color: var(--cream);
+        line-height: 1;
+      }
+      .brand-name span {
+        color: var(--gold);
+        font-style: italic;
+      }
+      .brand-tagline {
+        margin-top: 8px;
+        font-size: 11px;
+        color: var(--muted);
+        letter-spacing: 0.06em;
+      }
+
+      .sidebar-section {
+        padding: 20px 28px 10px;
+        font-size: 10px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--gold-dim);
+        font-weight: 500;
+      }
+
+      .menu-nav {
+        flex: 1;
+        overflow-y: auto;
+        padding: 0 16px;
+        scrollbar-width: none;
+      }
+      .menu-nav::-webkit-scrollbar {
+        display: none;
+      }
+
+      .nav-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        cursor: pointer;
+        transition:
+          background 0.2s,
+          color 0.2s;
+        font-size: 13.5px;
+        color: var(--muted);
+        font-weight: 400;
+        margin-bottom: 2px;
+      }
+      .nav-item:hover {
+        background: var(--card);
+        color: var(--text);
+      }
+      .nav-item.active {
+        background: rgba(201, 168, 76, 0.1);
+        color: var(--gold-lt);
+      }
+      .nav-item .icon {
+        font-size: 16px;
+        width: 22px;
+        text-align: center;
+      }
+      .nav-badge {
+        margin-left: auto;
+        background: var(--gold-dim);
+        color: var(--bg);
+        font-size: 10px;
+        font-weight: 500;
+        padding: 1px 7px;
+        border-radius: 20px;
+      }
+
+      .sidebar-footer {
+        padding: 20px 28px;
+        border-top: 1px solid var(--border);
+        font-size: 11px;
+        color: var(--muted);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #4caf74;
+        box-shadow: 0 0 6px #4caf7466;
+        animation: pulse 2s infinite;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.5;
+        }
+      }
+
+      .main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        position: relative;
+        z-index: 1;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        padding: 18px 32px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+        gap: 16px;
+        flex-shrink: 0;
+      }
+      .topbar-title {
+        font-family: "Cormorant Garamond", serif;
+        font-size: 21px;
+        font-weight: 400;
+        color: var(--cream);
+        letter-spacing: 0.03em;
+      }
+      .topbar-title em {
+        color: var(--gold);
+        font-style: italic;
+      }
+      .topbar-sub {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 1px;
+      }
+      .topbar-actions {
+        margin-left: auto;
+        display: flex;
+        gap: 10px;
+      }
+
+      .chip {
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        border: 1px solid var(--border);
+        color: var(--muted);
+        background: transparent;
+        transition: all 0.2s;
+        font-family: "DM Sans", sans-serif;
+      }
+      .chip:hover {
+        border-color: var(--gold-dim);
+        color: var(--gold-lt);
+      }
+      .chip.primary {
+        background: var(--gold);
+        color: var(--bg);
+        border-color: var(--gold);
+        font-weight: 600;
+      }
+      .chip.primary:hover {
+        background: var(--gold-lt);
+        border-color: var(--gold-lt);
+      }
+
+      .chat-wrapper {
+        flex: 1;
+        display: flex;
+        overflow: hidden;
+      }
+      .chat-main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      #chat-messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: 28px 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        scrollbar-width: thin;
+        scrollbar-color: var(--border) transparent;
+      }
+      #chat-messages::-webkit-scrollbar {
+        width: 5px;
+      }
+      #chat-messages::-webkit-scrollbar-thumb {
+        background: var(--border);
+        border-radius: 4px;
+      }
+
+      .welcome-banner {
+        text-align: center;
+        padding: 40px 20px 20px;
+        animation: fadeUp 0.6s ease both;
+      }
+      .welcome-icon {
+        font-size: 48px;
+        margin-bottom: 16px;
+        display: block;
+      }
+      .welcome-title {
+        font-family: "Cormorant Garamond", serif;
+        font-size: 32px;
+        font-weight: 300;
+        color: var(--cream);
+        letter-spacing: 0.04em;
+        margin-bottom: 8px;
+      }
+      .welcome-title em {
+        color: var(--gold);
+        font-style: italic;
+      }
+      .welcome-sub {
+        font-size: 14px;
+        color: var(--muted);
+        max-width: 380px;
+        margin: 0 auto 28px;
+        line-height: 1.7;
+      }
+      .quick-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+      }
+      .q-chip {
+        padding: 8px 16px;
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        font-size: 12.5px;
+        color: var(--text);
+        cursor: pointer;
+        background: var(--card);
+        transition: all 0.2s;
+        font-family: "DM Sans", sans-serif;
+      }
+      .q-chip:hover {
+        border-color: var(--gold-dim);
+        color: var(--gold-lt);
+        background: rgba(201, 168, 76, 0.06);
+      }
+
+      .msg {
+        display: flex;
+        gap: 12px;
+        animation: fadeUp 0.35s ease both;
+        max-width: 760px;
+      }
+      .msg.user {
+        flex-direction: row-reverse;
+        align-self: flex-end;
+      }
+      .msg.assistant {
+        align-self: flex-start;
+      }
+
+      .avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+      }
+      .msg.user .avatar {
+        background: var(--gold);
+        color: var(--bg);
+        font-weight: 600;
+        font-size: 13px;
+      }
+      .msg.assistant .avatar {
+        background: var(--card);
+        border: 1px solid var(--border);
+      }
+
+      .bubble {
+        padding: 13px 18px;
+        border-radius: var(--radius);
+        font-size: 14px;
+        line-height: 1.75;
+        max-width: 560px;
+      }
+      .msg.user .bubble {
+        background: var(--gold);
+        color: var(--bg);
+        border-bottom-right-radius: 4px;
+        font-weight: 500;
+      }
+      .msg.assistant .bubble {
+        background: var(--card);
+        border: 1px solid var(--border);
+        color: var(--text);
+        border-bottom-left-radius: 4px;
+      }
+
+      .typing-dots {
+        display: inline-flex;
+        gap: 4px;
+        align-items: center;
+        height: 20px;
+      }
+      .typing-dots span {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--muted);
+        animation: blink 1.2s infinite;
+      }
+      .typing-dots span:nth-child(2) {
+        animation-delay: 0.2s;
+      }
+      .typing-dots span:nth-child(3) {
+        animation-delay: 0.4s;
+      }
+      @keyframes blink {
+        0%,
+        80%,
+        100% {
+          opacity: 0.2;
+        }
+        40% {
+          opacity: 1;
+        }
+      }
+
+      .input-bar {
+        padding: 18px 32px 22px;
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+      .input-wrap {
+        display: flex;
+        align-items: flex-end;
+        gap: 12px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 10px 14px;
+        transition: border-color 0.2s;
+      }
+      .input-wrap:focus-within {
+        border-color: var(--gold-dim);
+      }
+      #user-input {
+        flex: 1;
+        background: transparent;
+        border: none;
+        outline: none;
+        color: var(--text);
+        font-size: 14px;
+        font-family: "DM Sans", sans-serif;
+        resize: none;
+        max-height: 120px;
+        line-height: 1.6;
+        min-height: 24px;
+      }
+      #user-input::placeholder {
+        color: var(--muted);
+      }
+      .send-btn {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        background: var(--gold);
+        border: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--bg);
+        font-size: 16px;
+        transition:
+          background 0.2s,
+          transform 0.15s;
+        flex-shrink: 0;
+      }
+      .send-btn:hover {
+        background: var(--gold-lt);
+        transform: scale(1.05);
+      }
+      .send-btn:disabled {
+        background: var(--border);
+        color: var(--muted);
+        cursor: not-allowed;
+        transform: none;
+      }
+      .input-hint {
+        text-align: center;
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 10px;
+        letter-spacing: 0.03em;
+      }
+
+      .right-panel {
+        width: 260px;
+        flex-shrink: 0;
+        border-left: 1px solid var(--border);
+        background: var(--surface);
+        overflow-y: auto;
+        scrollbar-width: none;
+        padding: 24px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+      .right-panel::-webkit-scrollbar {
+        display: none;
+      }
+
+      .panel-title {
+        font-size: 10px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--gold-dim);
+        font-weight: 500;
+        margin-bottom: 12px;
+      }
+
+      .today-item {
+        display: flex;
+        gap: 10px;
+        padding: 10px 12px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        margin-bottom: 8px;
+        transition: border-color 0.2s;
+      }
+      .today-item:hover {
+        border-color: var(--gold-dim);
+      }
+      .today-emoji {
+        font-size: 22px;
+        flex-shrink: 0;
+      }
+      .today-name {
+        font-size: 13px;
+        color: var(--cream);
+        font-weight: 400;
+        line-height: 1.3;
+      }
+      .today-price {
+        font-size: 12px;
+        color: var(--gold);
+        margin-top: 2px;
+        font-weight: 500;
+      }
+
+      .hours-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12.5px;
+        padding: 5px 0;
+        border-bottom: 1px solid var(--border);
+        color: var(--muted);
+      }
+      .hours-row:last-child {
+        border-bottom: none;
+      }
+      .hours-row .day {
+        color: var(--text);
+      }
+      .hours-row .open {
+        color: var(--gold);
+      }
+
+      .stat-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .stat-box {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px;
+        text-align: center;
+      }
+      .stat-box .val {
+        font-family: "Cormorant Garamond", serif;
+        font-size: 24px;
+        font-weight: 300;
+        color: var(--gold-lt);
+        line-height: 1;
+      }
+      .stat-box .lbl {
+        font-size: 10px;
+        color: var(--muted);
+        margin-top: 4px;
+        letter-spacing: 0.08em;
+      }
+
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-label">Fine Dining</div>
+        <div class="brand-name">La <span>Maison</span></div>
+        <div class="brand-tagline">Est. 2009 · Mumbai, India</div>
+      </div>
+
+      <div class="sidebar-section">Navigation</div>
+
+      <nav class="menu-nav">
+        <div
+          class="nav-item active"
+          onclick="quickAsk('Show me the full menu')"
+        >
+          <span class="icon">🍽️</span> Full Menu
+          <span class="nav-badge">48</span>
+        </div>
+        <div class="nav-item" onclick="quickAsk('What starters do you have?')">
+          <span class="icon">🥗</span> Starters
+        </div>
+        <div class="nav-item" onclick="quickAsk('What are your main courses?')">
+          <span class="icon">🍖</span> Main Course
+        </div>
+        <div
+          class="nav-item"
+          onclick="quickAsk('What desserts are available?')"
+        >
+          <span class="icon">🍮</span> Desserts
+        </div>
+        <div
+          class="nav-item"
+          onclick="quickAsk('What drinks and beverages do you serve?')"
+        >
+          <span class="icon">🍷</span> Beverages
+        </div>
+        <div
+          class="nav-item"
+          onclick="quickAsk('Do you have any vegetarian dishes?')"
+        >
+          <span class="icon">🥦</span> Vegetarian
+        </div>
+        <div
+          class="nav-item"
+          onclick="quickAsk('What are your chef specials today?')"
+        >
+          <span class="icon">👨‍🍳</span> Chef's Special
+          <span class="nav-badge">New</span>
+        </div>
+        <div
+          class="nav-item"
+          onclick="quickAsk('What are your most popular dishes?')"
+        >
+          <span class="icon">⭐</span> Most Popular
+        </div>
+        <div class="nav-item" onclick="quickAsk('What are your prices?')">
+          <span class="icon">💰</span> Pricing
+        </div>
+        <div
+          class="nav-item"
+          onclick="quickAsk('Do you accommodate food allergies?')"
+        >
+          <span class="icon">⚠️</span> Allergens
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-dot"></div>
+        Concierge Online
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <div class="topbar-title">AI Dining <em>Concierge</em></div>
+          <div class="topbar-sub">
+            Ask anything about our menu, ingredients, or specials
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="chip" onclick="clearChat()">Clear Chat</button>
+          <button
+            class="chip primary"
+            onclick="quickAsk('I want to make a reservation for 2 tonight')"
+          >
+            Reserve a Table
+          </button>
+        </div>
+      </header>
+
+      <div class="chat-wrapper">
+        <div class="chat-main">
+          <div id="chat-messages">
+            <div class="welcome-banner" id="welcome-banner">
+              <span class="welcome-icon">🕯️</span>
+              <div class="welcome-title">Good Evening, <em>Guest</em></div>
+              <div class="welcome-sub">
+                Welcome to La Maison. I'm your personal dining concierge — ask
+                me about our menu, ingredients, specials, or anything else I can
+                help you with.
+              </div>
+              <div class="quick-chips">
+                <div
+                  class="q-chip"
+                  onclick="quickAsk('What are your starters?')"
+                >
+                  🥗 Starters
+                </div>
+                <div
+                  class="q-chip"
+                  onclick="quickAsk('What vegetarian options do you have?')"
+                >
+                  🥦 Vegetarian Menu
+                </div>
+                <div
+                  class="q-chip"
+                  onclick="quickAsk('What are your top dishes?')"
+                >
+                  ⭐ Top Picks
+                </div>
+                <div
+                  class="q-chip"
+                  onclick="quickAsk('Tell me about your desserts')"
+                >
+                  🍮 Desserts
+                </div>
+                <div
+                  class="q-chip"
+                  onclick="quickAsk('What is the price range?')"
+                >
+                  💰 Pricing
+                </div>
+                <div
+                  class="q-chip"
+                  onclick="quickAsk('What are your opening hours?')"
+                >
+                  🕐 Opening Hours
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="input-bar">
+            <div class="input-wrap">
+              <textarea
+                id="user-input"
+                rows="1"
+                placeholder="Ask about our menu, specials, ingredients…"
+                onkeydown="handleKey(event)"
+                oninput="autoResize(this)"
+              ></textarea>
+              <button class="send-btn" id="send-btn" onclick="sendMessage()">
+                ➤
+              </button>
+            </div>
+            <div class="input-hint">
+              Powered by Gemini AI · La Maison Dining Concierge
+            </div>
+          </div>
+        </div>
+
+        <aside class="right-panel">
+          <div>
+            <div class="panel-title">Today's Specials</div>
+            <div class="today-item">
+              <span class="today-emoji">🦞</span>
+              <div>
+                <div class="today-name">Lobster Bisque</div>
+                <div class="today-price">₹1,200</div>
+              </div>
+            </div>
+            <div class="today-item">
+              <span class="today-emoji">🥩</span>
+              <div>
+                <div class="today-name">Truffle Tenderloin</div>
+                <div class="today-price">₹3,400</div>
+              </div>
+            </div>
+            <div class="today-item">
+              <span class="today-emoji">🍮</span>
+              <div>
+                <div class="today-name">Crème Brûlée</div>
+                <div class="today-price">₹620</div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="panel-title">Restaurant Hours</div>
+            <div class="hours-row">
+              <span class="day">Mon – Thu</span
+              ><span class="open">12pm – 10pm</span>
+            </div>
+            <div class="hours-row">
+              <span class="day">Fri – Sat</span
+              ><span class="open">12pm – 11pm</span>
+            </div>
+            <div class="hours-row">
+              <span class="day">Sunday</span
+              ><span class="open">11am – 9pm</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="panel-title">Quick Stats</div>
+            <div class="stat-grid">
+              <div class="stat-box">
+                <div class="val">48</div>
+                <div class="lbl">Menu Items</div>
+              </div>
+              <div class="stat-box">
+                <div class="val">4.9</div>
+                <div class="lbl">Rating</div>
+              </div>
+              <div class="stat-box">
+                <div class="val">12</div>
+                <div class="lbl">Chefs</div>
+              </div>
+              <div class="stat-box">
+                <div class="val">15yr</div>
+                <div class="lbl">Experience</div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <script>
+      let isTyping = false;
+
+      function autoResize(el) {
+        el.style.height = "auto";
+        el.style.height = Math.min(el.scrollHeight, 120) + "px";
+      }
+
+      function handleKey(e) {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          sendMessage();
+        }
+      }
+
+      function scrollToBottom() {
+        const msgs = document.getElementById("chat-messages");
+        msgs.scrollTop = msgs.scrollHeight;
+      }
+
+      function hideWelcome() {
+        const wb = document.getElementById("welcome-banner");
+        if (wb) {
+          wb.style.opacity = "0";
+          wb.style.transform = "scale(0.97)";
+          wb.style.transition = "all .3s ease";
+          setTimeout(() => wb.remove(), 300);
+        }
+      }
+
+      function addMessage(role, text) {
+        const msgs = document.getElementById("chat-messages");
+        const div = document.createElement("div");
+        div.className = `msg ${role}`;
+
+        const avatar = document.createElement("div");
+        avatar.className = "avatar";
+        avatar.textContent = role === "user" ? "G" : "🍽️";
+
+        const bubble = document.createElement("div");
+        bubble.className = "bubble";
+        bubble.innerHTML = formatText(text);
+
+        div.appendChild(avatar);
+        div.appendChild(bubble);
+        msgs.appendChild(div);
+        scrollToBottom();
+        return bubble;
+      }
+
+      function formatText(text) {
+        return text
+          .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+          .replace(/\*(.*?)\*/g, "<em>$1</em>")
+          .replace(
+            /^- (.+)$/gm,
+            '<span style="display:block;padding-left:12px;margin:2px 0;">• $1</span>',
+          )
+          .replace(/\n/g, "<br>");
+      }
+
+      function showTyping() {
+        const msgs = document.getElementById("chat-messages");
+        const div = document.createElement("div");
+        div.className = "msg assistant";
+        div.id = "typing-indicator";
+
+        const avatar = document.createElement("div");
+        avatar.className = "avatar";
+        avatar.textContent = "🍽️";
+
+        const bubble = document.createElement("div");
+        bubble.className = "bubble";
+        bubble.innerHTML =
+          '<div class="typing-dots"><span></span><span></span><span></span></div>';
+
+        div.appendChild(avatar);
+        div.appendChild(bubble);
+        msgs.appendChild(div);
+        scrollToBottom();
+      }
+
+      function removeTyping() {
+        const el = document.getElementById("typing-indicator");
+        if (el) el.remove();
+      }
+
+      // ✅ Now calls YOUR Express backend instead of Anthropic directly
+      async function sendMessage(text) {
+        if (isTyping) return;
+        const input = document.getElementById("user-input");
+        const msg = text || input.value.trim();
+        if (!msg) return;
+
+        hideWelcome();
+        input.value = "";
+        input.style.height = "auto";
+        document.getElementById("send-btn").disabled = true;
+        isTyping = true;
+
+        addMessage("user", msg);
+        showTyping();
+
+        try {
+          const response = await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ input: msg }), // ✅ sends { input: "..." } matching req.body.input
+          });
+
+          const data = await response.json();
+          removeTyping();
+
+          const reply =
+            data.output ||
+            "I apologize, I could not fetch a response. Please try again.";
+          addMessage("assistant", reply);
+        } catch (err) {
+          removeTyping();
+          addMessage(
+            "assistant",
+            "⚠️ I seem to be having trouble connecting to the server. Please try again.",
+          );
+        }
+
+        isTyping = false;
+        document.getElementById("send-btn").disabled = false;
+        document.getElementById("user-input").focus();
+      }
+
+      function quickAsk(question) {
+        sendMessage(question);
+      }
+
+      function clearChat() {
+        const msgs = document.getElementById("chat-messages");
+        msgs.innerHTML = `
+          <div class="welcome-banner" id="welcome-banner">
+            <span class="welcome-icon">🕯️</span>
+            <div class="welcome-title">Good Evening, <em>Guest</em></div>
+            <div class="welcome-sub">
+              Welcome to La Maison. I'm your personal dining concierge —
+              ask me about our menu, ingredients, specials, or anything else I can help you with.
+            </div>
+            <div class="quick-chips">
+              <div class="q-chip" onclick="quickAsk('What are your starters?')">🥗 Starters</div>
+              <div class="q-chip" onclick="quickAsk('What vegetarian options do you have?')">🥦 Vegetarian Menu</div>
+              <div class="q-chip" onclick="quickAsk('What are your top dishes?')">⭐ Top Picks</div>
+              <div class="q-chip" onclick="quickAsk('Tell me about your desserts')">🍮 Desserts</div>
+              <div class="q-chip" onclick="quickAsk('What is the price range?')">💰 Pricing</div>
+              <div class="q-chip" onclick="quickAsk('What are your opening hours?')">🕐 Opening Hours</div>
+            </div>
+          </div>`;
+      }
+    </script>
+  </body>
+</html>
